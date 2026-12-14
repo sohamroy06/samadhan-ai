@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mock grievance portal with resolution check</title>
+<style>
+:root{--bg:#eef1f5;--panel:#fff;--ink:#1b2333;--muted:#5d6779;--line:#d9dee7;--bar:#18365f;--accent:#1f4e8c;--accent-ink:#fff;
+--completed:#2e7d4f;--partial:#b7791f;--progress:#2b6cb0;--pending:#718096;--notdone:#c0392b;--unclear:#7b5ea7;--warn-bg:#fff6e0;--warn-line:#e6c36a;--sel:#e6eefa}
+@media(prefers-color-scheme:dark){:root{--bg:#10151f;--panel:#181f2c;--ink:#e8ecf3;--muted:#9aa5b8;--line:#2c3547;--bar:#0d2142;--accent:#6ea2e8;--accent-ink:#0d1624;--warn-bg:#2b2412;--warn-line:#6b5a22;--sel:#1f2a3f}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",system-ui,sans-serif}
+.mock{background:var(--warn-bg);border-bottom:1px solid var(--warn-line);padding:6px 20px;font-size:13px}
+.bar{background:var(--bar);color:#fff;padding:12px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.bar b{font-size:18px}.bar span{opacity:.8;font-size:14px}
+.wrap{display:grid;grid-template-columns:300px minmax(0,1fr);gap:16px;max-width:1240px;margin:0 auto;padding:16px 20px 40px}
+@media(max-width:860px){.wrap{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px}
+.list button{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:10px 8px;color:var(--ink);font:inherit;cursor:pointer}
+.list button[aria-current=true]{background:var(--sel)}
+.list small{color:var(--muted);display:block}
+.chip{display:inline-block;font-size:12px;padding:1px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+h2{font-size:18px;margin:0 0 2px}h3{font-size:15px;margin:18px 0 6px}
+.meta{color:var(--muted);font-size:14px}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+button.act{font:inherit;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:8px 12px;cursor:pointer}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+button:disabled{opacity:.5}:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.ai{border:2px solid var(--accent);border-radius:8px;padding:14px;margin-top:18px}
+.ai h3{margin-top:0}
+.top{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.cat{display:inline-block;padding:3px 10px;border-radius:999px;color:#fff;font-weight:650}
+.score{font-size:40px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}.score small{font-size:15px;color:var(--muted);font-weight:500}
+.strip{display:flex;gap:4px;margin:12px 0}.seg{flex:1;min-width:0;border-radius:5px;padding:8px;color:#fff;min-height:64px}
+.seg b{display:block;font-size:13px;overflow-wrap:anywhere}.seg span{font-size:13px}
+ul{margin:4px 0;padding-left:20px}
+.warnbox{background:var(--warn-bg);border:1px solid var(--warn-line);border-radius:6px;padding:8px 12px;margin:10px 0}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+pre{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px;overflow:auto;font-size:12px;max-height:260px}
+.err{color:var(--notdone);font-weight:600}
+</style>
+</head>
+<body>
+<div class="mock"><strong>Mock portal for demonstration.</strong> Not the official SAMADHAN or LokSamadhan website. All records are synthetic. The assessment model is trained on synthetic data only.</div>
+<div class="bar"><b>Public Grievance Portal</b><span>Officer view · mock</span></div>
+<div class="wrap">
+  <nav class="card list" id="list" aria-label="Grievances"></nav>
+  <main class="card" id="detail"></main>
+</div>
+<script>
+const CAT={"Fully Resolved":"completed","Partially Resolved":"partial","Action Initiated":"progress","Pending":"pending","Not Resolved":"notdone","Inconclusive":"unclear"};
+const ST={"Completed":"completed","Partially Completed":"partial","In Progress":"progress","Pending":"pending","Not Done":"notdone","Unclear":"unclear"};
+const G=[
+{id:"SYN-2026-000118",subject:"Sewage overflow near market lane",category:"Sewerage and drainage",place:"Sector 38 West",date:"2026-11-10",
+ complaint:"Sewage is overflowing from the manhole near the community centre gate and has stayed on the road for several days. The complainant requests desilting of the line, removal and disinfection of the standing sewage, and inspection of the downstream drain connection.",
+ actions:[{department:"Public Health Wing",role:"Lead",date:"2026-11-14",remarks:"Super-sucker machine desilted the choked sewer line and the manhole cover was reseated. A flow test showed no overflow."},
+  {department:"Sanitation Wing",role:"Supporting",date:"2026-11-15",remarks:"Sanitation staff removed the standing sewage, washed the road and applied disinfectant. The stretch was found dry at the next visit."},
+  {department:"Engineering Wing",role:"Supporting",date:"2026-11-17",remarks:"The junior engineer inspected the downstream connection and found a collapsed pipe joint. Replacement is waiting for material."}]},
+{id:"SYN-2026-000121",subject:"Streetlights dark on internal road",category:"Street lighting",place:"Sector 44",date:"2026-11-12",
+ complaint:"Four streetlights on the internal road have been dark for two weeks and a cable hangs open at one pole. The complainant requests repair of the lamps, securing of the cable and a check of the supply feeder.",
+ actions:[{department:"Electrical Wing",role:"Lead",date:"2026-11-16",remarks:"All four lamps were replaced and the open cable closed with a joint box. A night inspection confirmed every lamp works."},
+  {department:"Electricity Operations Division",role:"Supporting",date:"2026-11-17",remarks:"Feeder tested and a loose connection at the pillar was tightened. Supply has stayed steady."}]},
+{id:"SYN-2026-000127",subject:"Old-age pension not credited",category:"Pension and social welfare",place:"Dhanas",date:"2026-11-02",
+ complaint:"The last two pension instalments have not been credited although the bank account is active. The complainant requests verification of the record and release of the arrears.",
+ actions:[{department:"Social Welfare Department",role:"Lead",date:"2026-11-09",remarks:"Forwarded to the treasury for needful."},
+  {department:"Treasury Office",role:"Supporting",date:"2026-11-13",remarks:"Awaiting the corrected file from the welfare office."}]},
+{id:"SYN-2026-000133",subject:"Choked drain beside the park",category:"Sewerage and drainage",place:"Sector 35",date:"2026-11-18",
+ complaint:"The drain beside the park is choked and overflowing onto the footpath. The complainant requests cleaning of the drain.",
+ actions:[{department:"Public Health Wing",role:"Lead",date:"2026-11-20",remarks:"Team has reached the spot and started clearing the drain."}]},
+{id:"SYN-2026-000140",subject:"Garbage not lifted for four days",category:"Solid waste management",place:"Maloya",date:"2026-11-21",
+ complaint:"Garbage has not been lifted from the collection point for four days and stray animals are scattering it. The complainant requests lifting of the waste and removal of the animals.",
+ actions:[{department:"Sanitation Wing",role:"Lead",date:"2026-11-24",remarks:"Action taken."},{department:"Veterinary Wing",role:"Supporting",date:"2026-11-25",remarks:"Matter attended."}]},
+{id:"SYN-2026-000146",subject:"Low water pressure and sunken trench",category:"Water supply",place:"Sector 20",date:"2026-11-25",
+ complaint:"Water pressure has been very low since a pipeline repair and the trench on the road has sunk. The complainant requests a valve check and restoration of the road surface.",
+ actions:[{department:"Water Supply",role:"Lead",date:"2026-11-28",remarks:"Problem still exists. Nobody came to check the valve."},{department:"Roads Division",role:"Supporting",date:"2026-11-29",remarks:"Not possible at present. Complaint closed."}]}
+];
+const $=id=>document.getElementById(id);
+const el=(t,p={},...k)=>{const e=document.createElement(t);Object.assign(e,p);k.forEach(x=>e.append(x));return e};
+const state={};let cur=0;
+
+function buildList(){
+  $("list").replaceChildren(el("h3",{textContent:"Grievances"}));
+  G.forEach((g,i)=>{const b=el("button",{type:"button",onclick:()=>{cur=i;buildList();show()}},
+    el("b",{textContent:g.id}),el("small",{textContent:g.subject}),el("span",{className:"chip",textContent:state[g.id]?.decision||"Under process"}));
+    if(i===cur)b.setAttribute("aria-current","true");$("list").append(b)});
+}
+function show(){
+  const g=G[cur],d=$("detail");d.replaceChildren();
+  d.append(el("h2",{textContent:g.subject}),
+    el("div",{className:"meta",textContent:g.id+" · "+g.category+" · "+g.place+" · Filed "+g.date}),
+    el("h3",{textContent:"Complaint"}),el("p",{textContent:g.complaint}),
+    el("h3",{textContent:"Action taken by departments"}),
+    el("table",{},el("thead",{},el("tr",{},...["Department","Role","Date","Remarks"].map(h=>el("th",{textContent:h})))),
+      el("tbody",{},...g.actions.map(a=>el("tr",{},el("td",{textContent:a.department}),el("td",{textContent:a.role}),el("td",{textContent:a.date}),el("td",{textContent:a.remarks}))))));
+  const ai=el("div",{className:"ai"},el("h3",{textContent:"AI-assisted resolution check"}),
+    el("p",{className:"meta",textContent:"Reads each department's remarks and rates how far the grievance is resolved. It supports your decision and does not make it."}),
+    el("button",{id:"run",className:"act primary",type:"button",textContent:"Run resolution check",onclick:run}),
+    el("div",{id:"out"}));
+  d.append(ai);
+  if(state[g.id]?.result)render(g,state[g.id].result,state[g.id].request);
+}
+async function run(){
+  const g=G[cur],out=$("out"),btn=$("run");
+  const request={complaint_text:g.complaint,records:g.actions.map(a=>({department:a.department,role:a.role,remarks:a.remarks}))};
+  btn.disabled=true;btn.textContent="Checking…";out.replaceChildren();
+  try{
+    const r=await fetch("/assess",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(request)});
+    const data=await r.json();
+    if(!r.ok)throw new Error(typeof data.detail==="string"?data.detail:JSON.stringify(data.detail));
+    state[g.id]={...(state[g.id]||{}),result:data,request};render(g,data,request);
+  }catch(e){out.append(el("p",{className:"err",textContent:"The resolution check is unavailable: "+e.message}))}
+  finally{btn.disabled=false;btn.textContent="Run resolution check"}
+}
+function render(g,r,request){
+  const out=$("out");out.replaceChildren();
+  const cat=el("span",{className:"cat",textContent:r.resolution_category});cat.style.background="var(--"+CAT[r.resolution_category]+")";
+  const score=el("div",{className:"score"});
+  if(r.resolution_score===null){score.textContent="No score";score.style.fontSize="24px"}else score.append(String(r.resolution_score),el("small",{textContent:" / 100"}));
+  out.append(el("div",{className:"top"},cat,score,el("span",{className:"meta",textContent:"Confidence "+r.confidence.toFixed(2)+(r.needs_review?" · needs human review":"")})));
+  const strip=el("div",{className:"strip"});
+  r.department_results.forEach(x=>{const s=el("div",{className:"seg"},el("b",{textContent:x.department}),el("span",{textContent:x.status}));s.style.background="var(--"+ST[x.status]+")";strip.append(s)});
+  out.append(strip,el("ul",{},...r.evidence.map(t=>el("li",{textContent:t}))));
+  if(r.warnings.length)out.append(el("div",{className:"warnbox"},el("strong",{textContent:"Check before relying on this"}),el("ul",{},...r.warnings.map(t=>el("li",{textContent:t})))));
+  const note=el("div",{id:"note"});
+  const row=el("div",{className:"row"},
+    el("button",{className:"act primary",type:"button",textContent:"Close as resolved",onclick:()=>closeIt(g,r,note)}),
+    el("button",{className:"act",type:"button",textContent:"Return to department",onclick:()=>decide(g,"Returned to department",note)}),
+    el("button",{className:"act",type:"button",textContent:"Request field verification",onclick:()=>decide(g,"Field verification requested",note)}));
+  const tech=el("details",{},el("summary",{textContent:"Technical view: what the portal sends and receives"}),
+    el("p",{className:"meta",textContent:"Request: POST /assess"}),el("pre",{textContent:JSON.stringify(request,null,2)}),
+    el("p",{className:"meta",textContent:"Response"}),el("pre",{textContent:JSON.stringify(r,null,2)}));
+  out.append(row,note,el("p",{className:"meta",textContent:"Decisions here are kept in this browser tab only. Model version "+r.model_version+"."}),tech);
+}
+function decide(g,label,note){state[g.id]={...(state[g.id]||{}),decision:label};note.replaceChildren(el("p",{textContent:"Recorded: "+label+" (demo only)."}));buildList()}
+function closeIt(g,r,note){
+  note.replaceChildren();
+  if(r.resolution_category==="Fully Resolved"){decide(g,"Closed as resolved",note);return}
+  const open=r.department_results.filter(d=>d.status!=="Completed").map(d=>d.department+" ("+d.status+")").join(", ");
+  note.append(el("div",{className:"warnbox"},el("strong",{textContent:"The check does not show this as fully resolved."}),
+    el("p",{textContent:"Still open: "+open+"."}),
+    el("div",{className:"row"},el("button",{className:"act",type:"button",textContent:"Close anyway",onclick:()=>decide(g,"Closed by officer despite open items",note)}),
+      el("button",{className:"act",type:"button",textContent:"Cancel",onclick:()=>note.replaceChildren()}))));
+}
+buildList();show();
+</script>
+</body>
+</html>

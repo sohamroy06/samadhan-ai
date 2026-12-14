@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+models/
+data/real_prepared/
+data/real_prepared_original/*.csv
+data/LokSamadhan_ActionTaken.csv
+data/lokSamadhan_grievance.csv
+.venv/
+__pycache__/
+models/
+data/real_prepared/
+data/*.csv
+data/*.xlsx

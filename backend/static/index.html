@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grievance resolution check (prototype)</title>
+<style>
+:root{
+  --bg:#f3f5f8; --panel:#fff; --ink:#1b2333; --muted:#5d6779; --line:#d9dee7; --accent:#1f4e8c; --accent-ink:#fff;
+  --completed:#2e7d4f; --partial:#b7791f; --progress:#2b6cb0; --pending:#718096; --notdone:#c0392b; --unclear:#7b5ea7;
+  --warn-bg:#fff6e0; --warn-line:#e6c36a;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#10151f; --panel:#181f2c; --ink:#e8ecf3; --muted:#9aa5b8; --line:#2c3547; --accent:#6ea2e8; --accent-ink:#0d1624;
+  --warn-bg:#2b2412; --warn-line:#6b5a22;}
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+.banner{background:var(--warn-bg);border-bottom:1px solid var(--warn-line);padding:8px 20px;font-size:14px}
+header{padding:18px 20px 4px;max-width:1180px;margin:0 auto}
+h1{font-size:22px;margin:0;font-weight:650;letter-spacing:-.01em}
+header p{margin:2px 0 0;color:var(--muted)}
+main{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:20px;max-width:1180px;margin:0 auto;padding:16px 20px 40px}
+@media(max-width:880px){main{grid-template-columns:1fr}}
+section{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px}
+label{display:block;font-weight:600;margin:12px 0 4px}
+textarea,input,select{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px}
+textarea{min-height:84px;resize:vertical}
+:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.dept{border:1px solid var(--line);border-radius:6px;padding:10px;margin-top:10px}
+.dept .row{display:grid;grid-template-columns:1fr 130px auto;gap:8px;margin-bottom:8px}
+button{font:inherit;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:8px 12px;cursor:pointer}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+button:disabled{opacity:.5;cursor:default}
+.actions{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.empty{color:var(--muted)}
+.cat{display:inline-block;padding:3px 10px;border-radius:999px;color:#fff;font-weight:650}
+.top{display:flex;align-items:baseline;gap:16px;flex-wrap:wrap;margin-top:6px}
+.score{font-size:44px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1}
+.score small{font-size:16px;color:var(--muted);font-weight:500}
+.meta{color:var(--muted)}
+.strip{display:flex;gap:4px;margin:14px 0 4px}
+.seg{flex:1;min-width:0;border-radius:5px;padding:8px;color:#fff;min-height:68px}
+.seg b{display:block;font-size:13px;overflow-wrap:anywhere}
+.seg span{font-size:13px;opacity:.95}
+h2{font-size:15px;margin:18px 0 6px}
+ul{margin:0;padding-left:20px}
+li{margin:3px 0}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+.warnbox{background:var(--warn-bg);border:1px solid var(--warn-line);border-radius:6px;padding:8px 12px;margin-top:12px}
+.err{color:var(--notdone);font-weight:600}
+.foot{margin-top:16px;font-size:13px;color:var(--muted)}
+@media(prefers-reduced-motion:no-preference){.seg{transition:background .2s}}
+</style>
+</head>
+<body>
+<div class="banner"><strong>Prototype.</strong> Trained on synthetic data only. Not validated on real records. For human verification, not for closing grievances automatically.</div>
+<header>
+  <h1>Grievance resolution check</h1>
+  <p>Enter a complaint and what each department reported. The tool rates each department, then the whole grievance.</p>
+</header>
+<main>
+  <section aria-label="Input">
+    <label for="preset">Load an example</label>
+    <select id="preset"><option value="">Choose an example…</option></select>
+    <label for="complaint">Citizen's complaint</label>
+    <textarea id="complaint" placeholder="Describe the original complaint"></textarea>
+    <div id="depts"></div>
+    <div class="actions">
+      <button id="add" type="button">Add department</button>
+      <button id="go" class="primary" type="button">Assess grievance</button>
+      <button id="clear" type="button">Clear</button>
+    </div>
+    <p id="msg" class="err" role="alert"></p>
+  </section>
+  <section aria-label="Result" aria-live="polite" id="result">
+    <p class="empty">Add the complaint and each department's remarks, then choose Assess grievance.</p>
+  </section>
+</main>
+<script>
+const STATUS_CLASS={"Completed":"completed","Partially Completed":"partial","In Progress":"progress","Pending":"pending","Not Done":"notdone","Unclear":"unclear"};
+const CAT_COLOR={"Fully Resolved":"var(--completed)","Partially Resolved":"var(--partial)","Action Initiated":"var(--progress)","Pending":"var(--pending)","Not Resolved":"var(--notdone)","Inconclusive":"var(--unclear)"};
+const PRESETS=[
+ {name:"One department done, one still pending",complaint:"Sewage keeps overflowing from the manhole near the market lane and the downstream drain may be damaged.",
+  depts:[{department:"Public Health Wing",role:"Lead",remarks:"Choked line cleared with machine. Flow tested and no overflow seen."},
+         {department:"Engineering Wing",role:"Supporting",remarks:"JE inspected the downstream pipe. Repair estimate sent for sanction."}]},
+ {name:"All departments done",complaint:"Four streetlights on the internal road are dark and one cable is open at the pole base.",
+  depts:[{department:"Electrical Wing",role:"Lead",remarks:"All four lamps replaced and the open cable closed. Checked working at night."},
+         {department:"Electricity Operations Division",role:"Supporting",remarks:"Feeder tested and loose connection tightened. Supply is steady."}]},
+ {name:"Single department",complaint:"The drain beside the park is choked and overflowing onto the footpath.",
+  depts:[{department:"Public Health Wing",role:"Lead",remarks:"Team has reached the spot and started clearing the drain."}]},
+ {name:"Nothing done",complaint:"Low water pressure since the pipeline repair, and the trench on the road has sunk.",
+  depts:[{department:"Water Supply",role:"Lead",remarks:"Problem still exists. Nobody came to check the valve."},
+         {department:"Roads Division",role:"Supporting",remarks:"Not possible at present. Complaint closed."}]},
+ {name:"Remarks say nothing",complaint:"Garbage has not been lifted from the collection point for four days.",
+  depts:[{department:"Sanitation Wing",role:"Lead",remarks:"Action taken."},
+         {department:"Veterinary Wing",role:"Supporting",remarks:"Matter attended."}]}
+];
+const $=id=>document.getElementById(id);
+function el(tag,props={},...kids){const e=document.createElement(tag);Object.assign(e,props);kids.forEach(k=>e.append(k));return e}
+
+function addRow(d={}){
+  if(document.querySelectorAll(".dept").length>=5)return;
+  const name=el("input",{placeholder:"Department name",value:d.department||"",ariaLabel:"Department name"});
+  const role=el("select",{ariaLabel:"Role"});
+  ["Lead","Supporting"].forEach(r=>role.append(el("option",{value:r,textContent:r})));
+  role.value=d.role||(document.querySelectorAll(".dept").length?"Supporting":"Lead");
+  const rm=el("button",{type:"button",textContent:"Remove",onclick:()=>{box.remove();sync()}});
+  const remarks=el("textarea",{placeholder:"Action taken remarks from this department",value:d.remarks||"",ariaLabel:"Remarks"});
+  remarks.style.minHeight="60px";
+  const box=el("div",{className:"dept"},el("div",{className:"row"},name,role,rm),remarks);
+  $("depts").append(box);sync();
+}
+function sync(){
+  const n=document.querySelectorAll(".dept").length;
+  $("add").disabled=n>=5;
+  document.querySelectorAll(".dept button").forEach(b=>b.disabled=n<=1);
+}
+function load(p){
+  $("complaint").value=p.complaint;$("depts").replaceChildren();
+  p.depts.forEach(addRow);$("msg").textContent="";
+}
+function clearAll(){$("complaint").value="";$("depts").replaceChildren();addRow({role:"Lead"});$("preset").value="";$("msg").textContent="";
+  $("result").replaceChildren(el("p",{className:"empty",textContent:"Add the complaint and each department's remarks, then choose Assess grievance."}))}
+
+function collect(){
+  return {complaint_text:$("complaint").value.trim(),
+    records:[...document.querySelectorAll(".dept")].map(d=>{
+      const [name,role]=d.querySelectorAll("input,select");
+      return {department:name.value.trim(),role:role.value,remarks:d.querySelector("textarea").value.trim()}})};
+}
+async function assess(){
+  const body=collect();$("msg").textContent="";
+  if(!body.complaint_text){$("msg").textContent="Enter the citizen's complaint.";return}
+  if(body.records.some(r=>!r.department)){$("msg").textContent="Give every department a name.";return}
+  $("go").disabled=true;$("go").textContent="Assessing…";
+  try{
+    const res=await fetch("/assess",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+    const data=await res.json();
+    if(!res.ok){$("msg").textContent="The server rejected the input: "+(typeof data.detail==="string"?data.detail:JSON.stringify(data.detail));return}
+    render(data);
+  }catch(e){$("msg").textContent="Could not reach the server. Check that it is running."}
+  finally{$("go").disabled=false;$("go").textContent="Assess grievance"}
+}
+function render(r){
+  const out=$("result");out.replaceChildren();
+  const cat=el("span",{className:"cat",textContent:r.resolution_category});cat.style.background=CAT_COLOR[r.resolution_category]||"var(--pending)";
+  const score=el("div",{className:"score"});
+  if(r.resolution_score===null){score.textContent="No score";score.style.fontSize="26px"}
+  else score.append(String(r.resolution_score),el("small",{textContent:" / 100"}));
+  const meta=el("div",{className:"meta",textContent:"Confidence "+r.confidence.toFixed(2)+(r.needs_review?" · needs human review":"")});
+  out.append(el("div",{className:"top"},cat,score,meta));
+  const strip=el("div",{className:"strip",ariaLabel:"Department statuses"});
+  r.department_results.forEach(d=>{
+    const s=el("div",{className:"seg"},el("b",{textContent:d.department}),el("span",{textContent:d.status}));
+    s.style.background="var(--"+STATUS_CLASS[d.status]+")";strip.append(s)});
+  out.append(strip);
+  out.append(el("h2",{textContent:"Evidence"}),el("ul",{},...r.evidence.map(t=>el("li",{textContent:t}))));
+  if(r.warnings.length){out.append(el("div",{className:"warnbox"},el("strong",{textContent:"Check before relying on this"}),el("ul",{},...r.warnings.map(t=>el("li",{textContent:t})))))}
+  const rows=r.department_results.map(d=>el("tr",{},el("td",{textContent:d.department}),el("td",{textContent:d.role||"–"}),el("td",{textContent:d.status}),el("td",{textContent:d.probability.toFixed(2)})));
+  out.append(el("h2",{textContent:"Per department"}),el("table",{},el("thead",{},el("tr",{},...["Department","Role","Status","Model certainty"].map(h=>el("th",{textContent:h})))),el("tbody",{},...rows)));
+  out.append(el("div",{className:"foot"},"Model version "+r.model_version+". "+r.notes.join(" ")));
+}
+PRESETS.forEach((p,i)=>$("preset").append(el("option",{value:i,textContent:p.name})));
+$("preset").onchange=e=>{if(e.target.value!=="")load(PRESETS[+e.target.value])};
+$("add").onclick=()=>addRow();$("go").onclick=assess;$("clear").onclick=clearAll;
+addRow({role:"Lead"});
+</script>
+</body>
+</html>

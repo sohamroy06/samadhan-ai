@@ -1,0 +1,113 @@
+[
+  {
+    "id": "sewage_one_done_one_in_progress",
+    "complaint": "Sewage is overflowing near the market lane and the downstream drain may be faulty.",
+    "records": [
+      {"department": "Public Health Wing", "role": "Lead",
+       "remarks": "Choked line cleared with machine. Flow tested, no overflow now.",
+       "expected_status": "Completed"},
+      {"department": "Engineering Wing", "role": "Supporting",
+       "remarks": "JE inspected the downstream pipe. Repair estimate sent for sanction.",
+       "expected_status": "In Progress"}
+    ],
+    "expected_category": "Partially Resolved"
+  },
+  {
+    "id": "streetlight_both_done",
+    "complaint": "Streetlights on the internal road are dark and a cable is open at one pole.",
+    "records": [
+      {"department": "Electrical Wing", "role": "Lead",
+       "remarks": "All four lamps replaced and the open cable closed. Checked working at night.",
+       "expected_status": "Completed"},
+      {"department": "Electricity Operations Division", "role": "Supporting",
+       "remarks": "Feeder tested and loose connection tightened. Supply steady.",
+       "expected_status": "Completed"}
+    ],
+    "expected_category": "Fully Resolved"
+  },
+  {
+    "id": "pension_both_pending",
+    "complaint": "Old-age pension has not been credited for two months.",
+    "records": [
+      {"department": "Social Welfare Department", "role": "Lead",
+       "remarks": "Forwarded to treasury for needful.",
+       "expected_status": "Pending"},
+      {"department": "Treasury Office", "role": "Supporting",
+       "remarks": "Awaiting the corrected file from the welfare office.",
+       "expected_status": "Pending"}
+    ],
+    "expected_category": "Pending"
+  },
+  {
+    "id": "water_both_not_done",
+    "complaint": "Low water pressure and a sunken trench after pipeline repair.",
+    "records": [
+      {"department": "Water Supply", "role": "Lead",
+       "remarks": "Problem still exists. Nobody came to check the valve.",
+       "expected_status": "Not Done"},
+      {"department": "Roads Division", "role": "Supporting",
+       "remarks": "Not possible at present. Complaint closed.",
+       "expected_status": "Not Done"}
+    ],
+    "expected_category": "Not Resolved"
+  },
+  {
+    "id": "garbage_both_unclear",
+    "complaint": "Garbage not lifted from the collection point for four days.",
+    "records": [
+      {"department": "Sanitation Wing", "role": "Lead",
+       "remarks": "Action taken.",
+       "expected_status": "Unclear"},
+      {"department": "Veterinary Wing", "role": "Supporting",
+       "remarks": "Matter attended.",
+       "expected_status": "Unclear"}
+    ],
+    "expected_category": "Inconclusive"
+  },
+  {
+    "id": "footpath_partial_plus_pending",
+    "complaint": "Footpath blocked by shop displays and paving is broken.",
+    "records": [
+      {"department": "Enforcement Wing", "role": "Lead",
+       "remarks": "Racks removed from most shops. One shop at the corner still displays goods.",
+       "expected_status": "Partially Completed"},
+      {"department": "Engineering Wing", "role": "Supporting",
+       "remarks": "Awaiting report from the field staff.",
+       "expected_status": "Pending"}
+    ],
+    "expected_category": "Partially Resolved"
+  },
+  {
+    "id": "trap_one_done_one_not_done",
+    "complaint": "Debris blocking the access lane and no check of fire tender access.",
+    "records": [
+      {"department": "Building Branch", "role": "Lead",
+       "remarks": "Contractor cleared the lane. Site verified and debris removed.",
+       "expected_status": "Completed"},
+      {"department": "Fire and Emergency Services", "role": "Supporting",
+       "remarks": "No action taken. Nobody has inspected the lane.",
+       "expected_status": "Not Done"}
+    ],
+    "expected_category": "Partially Resolved"
+  },
+  {
+    "id": "single_dept_done",
+    "complaint": "Four streetlights near the community centre are not working.",
+    "records": [
+      {"department": "Electrical Wing", "role": "Lead",
+       "remarks": "All four lamps replaced and working, checked at night.",
+       "expected_status": "Completed"}
+    ],
+    "expected_category": "Fully Resolved"
+  },
+  {
+    "id": "single_dept_in_progress",
+    "complaint": "Drain beside the park is choked and overflowing.",
+    "records": [
+      {"department": "Public Health Wing", "role": "Lead",
+       "remarks": "Team has reached the spot and started clearing the drain.",
+       "expected_status": "In Progress"}
+    ],
+    "expected_category": "Action Initiated"
+  }
+]

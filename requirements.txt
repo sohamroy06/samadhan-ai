@@ -1,0 +1,16 @@
+# Core (needed to run the API)
+torch            # CPU build: pip install torch --index-url https://download.pytorch.org/whl/cpu
+transformers
+fastapi
+uvicorn
+python-multipart   # file upload for POST /extract
+
+# Attachment reading (install what you need)
+pypdf              # text PDFs
+# pdfplumber       # optional, better layout for text PDFs
+# pypdfium2 pytesseract pillow   # scanned PDFs/images; also install the Tesseract program + Hindi data (hin)
+# python-docx      # .docx files
+
+# Optional three-model signals
+# sentence-transformers
+# huggingface_hub  # only for scripts/download_models.py
