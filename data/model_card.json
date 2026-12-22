@@ -1,0 +1,130 @@
+{
+  "title": "Complaint resolution: model card",
+  "task": "Compare a citizen complaint with each department remark, predict the action status, and estimate how relevant the action is to the complaint.",
+  "model": "roberta-base pair model, 3-model int8 ONNX ensemble, CPU only (model version 2.0-pair-roberta-base)",
+  "input_mode": "complaint + department remark",
+  "model_outputs": "Status logits (Completed, In Progress, Referred, Unclear) and complaint-relevance logit",
+  "relevance_threshold": 0.29,
+  "training_data": "Training and evaluation details for the newly supplied pair model have not yet been added to this project.",
+  "current_model_evaluation": "Not yet available; historical metrics below are for the previous standalone status model and do not validate this pair model.",
+  "evaluation_applies_to": "Previous standalone remark-to-status model only; not the currently deployed pair model",
+  "score_formula": "Role-weighted mean of expected status credit (status probabilities × 0–100 credits) multiplied by complaint relevance probability. This estimate is not calibrated.",
+  "evaluation": {
+    "n": 100,
+    "set": "Gold remarks never used for training in this run (5-seed ensemble, before the final retrain on all rows)",
+    "accuracy": 0.87,
+    "macro_f1": 0.84,
+    "tfidf_baseline": {
+      "accuracy": 0.82,
+      "macro_f1": 0.76
+    },
+    "uncertainty": "With 100 test rows, expect roughly plus or minus 7 points on accuracy.",
+    "per_class": [
+      {
+        "label": "Completed",
+        "precision": 0.94,
+        "recall": 0.86,
+        "f1": 0.9,
+        "support": 56
+      },
+      {
+        "label": "In Progress",
+        "precision": 0.82,
+        "recall": 0.87,
+        "f1": 0.84,
+        "support": 31
+      },
+      {
+        "label": "Referred",
+        "precision": 0.75,
+        "recall": 0.75,
+        "f1": 0.75,
+        "support": 4
+      },
+      {
+        "label": "Unclear",
+        "precision": 0.75,
+        "recall": 1.0,
+        "f1": 0.86,
+        "support": 9
+      }
+    ],
+    "confusion": {
+      "labels": [
+        "Completed",
+        "In Progress",
+        "Referred",
+        "Unclear"
+      ],
+      "rows": [
+        [
+          48,
+          5,
+          0,
+          3
+        ],
+        [
+          3,
+          27,
+          1,
+          0
+        ],
+        [
+          0,
+          1,
+          3,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          9
+        ]
+      ],
+      "note": "Rows = true label, columns = predicted."
+    },
+    "confidence_routing": [
+      {
+        "threshold": 0.0,
+        "coverage": 1.0,
+        "accuracy": 0.87
+      },
+      {
+        "threshold": 0.5,
+        "coverage": 0.98,
+        "accuracy": 0.878
+      },
+      {
+        "threshold": 0.6,
+        "coverage": 0.9,
+        "accuracy": 0.933
+      },
+      {
+        "threshold": 0.7,
+        "coverage": 0.88,
+        "accuracy": 0.943
+      },
+      {
+        "threshold": 0.8,
+        "coverage": 0.83,
+        "accuracy": 0.976
+      },
+      {
+        "threshold": 0.9,
+        "coverage": 0.76,
+        "accuracy": 0.974
+      }
+    ]
+  },
+  "limitations": [
+    "The previous model's test set is small (100 rows). Referred has only 4 test rows and Unclear 9, so those historical numbers are not reliable.",
+    "The previous model's training labels mostly came from an AI labeller. These historical figures do not establish the pair model's accuracy.",
+    "Most errors in the previous model were between Completed and In Progress, where even human labellers disagree.",
+    "'Completed' includes remarks that report a refusal and generic claims such as 'Complaint resolved'. A completed status is not proof the problem is fixed.",
+    "The resolution credits and relevance-weighted score have not been calibrated against officer decisions.",
+    "The relevance threshold in the new model is an exported model setting; its performance has not yet been independently evaluated here.",
+    "Attachments: extracted text (including OCR) is compared with the complaint, but attachment-based results have not been validated and are sent for human review.",
+    "The 0.8 status review threshold comes from the previous status model's evaluation and has not been validated for the new pair model."
+  ]
+}

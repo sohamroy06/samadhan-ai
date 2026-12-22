@@ -1,0 +1,108 @@
+{
+  "cases": [
+    {
+      "id": "sewage",
+      "title": "Sewage overflow near market (two departments)",
+      "complaint_text": "Sewage is overflowing on the road near the market and the smell is spreading. Please clear the blockage and repair the damaged pipe.",
+      "records": [
+        {
+          "department": "Public Health Wing",
+          "role": "Lead",
+          "remarks": "Super-sucker machine deployed, the sewer line was desilted and the flow was tested. The line is now clear."
+        },
+        {
+          "department": "Engineering Wing",
+          "role": "Supporting",
+          "remarks": "JE inspected the downstream pipe. Estimate for replacing the damaged portion has been sent for sanction."
+        }
+      ]
+    },
+    {
+      "id": "lights",
+      "title": "Street lights not working (single department, fixed)",
+      "complaint_text": "Street lights in the lane behind the community centre have not worked for two weeks.",
+      "records": [
+        {
+          "department": "Electrical Wing",
+          "role": "Lead",
+          "remarks": "Three faulty lights were replaced and all lights in the lane were tested and found working."
+        }
+      ]
+    },
+    {
+      "id": "encroach",
+      "title": "Footpath encroachment (referred, one department silent)",
+      "complaint_text": "A shop has extended its stall over the footpath and pedestrians have to walk on the road.",
+      "records": [
+        {
+          "department": "Enforcement Wing",
+          "role": "Lead",
+          "remarks": "The matter has been forwarded to the Estate Office for necessary action."
+        },
+        {
+          "department": "Estate Office",
+          "role": "Supporting",
+          "remarks": ""
+        }
+      ]
+    },
+    {
+      "id": "bare",
+      "title": "Birth certificate delay (bare completion claim)",
+      "complaint_text": "Applied for my child's birth certificate six weeks ago and have received nothing.",
+      "records": [
+        {
+          "department": "Registrar Office",
+          "role": "Lead",
+          "remarks": "Complaint resolved."
+        }
+      ]
+    },
+    {
+      "id": "water",
+      "title": "Contaminated water (action started, attachment)",
+      "complaint_text": "The tap water in our block is brown and smells bad. Several families have fallen ill.",
+      "records": [
+        {
+          "department": "Public Health Wing",
+          "role": "Lead",
+          "remarks": "Water samples have been collected and the chlorination level has been increased. Report awaited."
+        },
+        {
+          "department": "Water Quality Lab",
+          "role": "Supporting",
+          "remarks": "Sample received. Test report is attached."
+        }
+      ]
+    },
+    {
+      "id": "attach",
+      "title": "Road repair: remark only says 'Report is attached' (attach a file)",
+      "hint": "Press Assess once without a file: the remark alone says nothing, so it is flagged. Then attach data/demo_attachments/action_report_scanned.pdf to this department and press Assess again.",
+      "complaint_text": "The road near the school has a large damaged patch and children are at risk of falling.",
+      "records": [
+        {
+          "department": "Roads Wing",
+          "role": "Lead",
+          "remarks": "Report is attached."
+        }
+      ]
+    }
+  ],
+  "batch_remarks": [
+    "The cleaning of the park has been completed.",
+    "All the potholes on the road have been filled and the work was verified by the JE.",
+    "Letter issued to the concerned officer for compliance.",
+    "Work is in progress and will be completed within a week.",
+    "The matter has been forwarded to the Municipal Corporation for necessary action.",
+    "Referred to the Estate Office, being the competent authority.",
+    "Report is attached.",
+    "Complaint resolved.",
+    "Inspection was carried out and the party has been asked to submit the documents.",
+    "The request cannot be acceded to as the area falls outside the scheme. The applicant has been informed.",
+    "Necessary action taken.",
+    "The tree was trimmed and the branches removed from the road on the same day.",
+    "Estimate has been prepared and sent for approval. Work will start after sanction.",
+    "Matter dealt with vide memo dated 12.10.2026."
+  ]
+}

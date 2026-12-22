@@ -1,0 +1,587 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SAMADHAN: grievance resolution assistant</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#16202b;--mute:#5d6b7a;--line:#dfe3e8;--accent:#1f5fbf;
+--ok:#1a7f4b;--okbg:#e4f4ec;--prog:#1f5fbf;--progbg:#e6eefb;--ref:#a15c00;--refbg:#fdf0d9;--unc:#6b4aa0;--uncbg:#efe9f8;--pend:#566370;--pendbg:#eceff2;--bad:#b3261e;--badbg:#fbe9e7}
+@media (prefers-color-scheme:dark){:root{--bg:#10151b;--card:#18202a;--ink:#e8edf2;--mute:#9aa7b5;--line:#2a3541;--accent:#6aa5ff;
+--ok:#5fd09a;--okbg:#14301f;--prog:#7fb0ff;--progbg:#182a45;--ref:#f0b45c;--refbg:#3a2a10;--unc:#b9a0e6;--uncbg:#2a2140;--pend:#a3afbb;--pendbg:#242d37;--bad:#ff8a80;--badbg:#3d1a17}}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:14px 24px;background:var(--card);border-bottom:1px solid var(--line)}
+h1{font-size:18px;margin:0}h1 small{font-weight:400;color:var(--mute);margin-left:8px}
+.pill{font-size:12.5px;padding:4px 10px;border-radius:99px;border:1px solid var(--line);color:var(--mute)}.pill.ok{color:var(--ok);background:var(--okbg);border-color:transparent}.pill.bad{color:var(--bad);background:var(--badbg);border-color:transparent}
+nav{display:flex;gap:4px;padding:0 24px;background:var(--card);border-bottom:1px solid var(--line)}
+nav button{background:none;border:0;border-bottom:3px solid transparent;padding:12px 14px;font:inherit;color:var(--mute);cursor:pointer}
+nav button.on{color:var(--ink);border-color:var(--accent);font-weight:600}
+@media(max-width:700px){header{padding:12px 16px}nav{overflow-x:auto;padding:0 10px}nav button{white-space:nowrap;padding:10px 11px}main{padding:16px 12px 40px}}
+main{max-width:1200px;margin:0 auto;padding:20px 24px 60px}
+.banner{margin:16px 24px 0;padding:12px 16px;border-radius:8px;background:var(--badbg);color:var(--bad);border:1px solid var(--bad)}
+.grid{display:grid;grid-template-columns:minmax(320px,5fr) 6fr;gap:20px}@media(max-width:900px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}
+.card h2{font-size:15px;margin:0 0 10px}label{display:block;font-size:12.5px;color:var(--mute);margin:10px 0 4px}
+input,textarea,select{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px}
+textarea{resize:vertical;min-height:64px}
+button.btn{font:inherit;padding:8px 14px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.btn:hover{border-color:var(--accent)}button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}button.primary:disabled{opacity:.5;cursor:wait}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row.end{justify-content:flex-end}
+.dept{border:1px solid var(--line);border-radius:8px;padding:10px;margin-top:10px}.dept .top{display:grid;grid-template-columns:1fr 130px auto;gap:8px}
+.x{border:0;background:none;color:var(--mute);cursor:pointer;font-size:18px}
+.chip{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12.5px;font-weight:600}
+.s-Completed,.c-Fully{background:var(--okbg);color:var(--ok)}.s-In,.c-Action{background:var(--progbg);color:var(--prog)}
+.s-Referred{background:var(--refbg);color:var(--ref)}.s-Unclear,.c-Inconclusive{background:var(--uncbg);color:var(--unc)}
+.s-Pending,.c-Pending{background:var(--pendbg);color:var(--pend)}.c-Partially{background:var(--refbg);color:var(--ref)}.c-Not{background:var(--badbg);color:var(--bad)}
+.flag{display:inline-block;margin:4px 6px 0 0;padding:1px 8px;border-radius:6px;font-size:12px;background:var(--pendbg);color:var(--pend)}.flag.warn{background:var(--refbg);color:var(--ref)}
+.hero{display:flex;gap:24px;align-items:center;flex-wrap:wrap}.score{font-size:44px;font-weight:700;line-height:1}.score small{font-size:16px;color:var(--mute);font-weight:400}
+.bar{position:relative;height:8px;background:var(--pendbg);border-radius:99px;margin-top:6px}.bar i{display:block;height:100%;border-radius:99px;background:var(--accent)}.bar b{position:absolute;top:-3px;width:2px;height:14px;background:var(--ink);opacity:.5}
+.review{margin:12px 0;padding:10px 14px;border-radius:8px;background:var(--refbg);color:var(--ref);font-weight:600}.accept{margin:12px 0;padding:10px 14px;border-radius:8px;background:var(--okbg);color:var(--ok);font-weight:600}
+ul{margin:6px 0 0;padding-left:20px}li{margin:3px 0}.mute{color:var(--mute);font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--mute);font-weight:600;font-size:12.5px}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}.hm td{text-align:center;font-variant-numeric:tabular-nums}
+.tracker-wrap{overflow-x:auto}.tracker{min-width:1020px}.tracker td{padding:10px 9px}.tracker-id{font-weight:700;color:var(--accent);white-space:nowrap}.tracker-desc{min-width:180px;max-width:250px}.tracker-action{min-width:220px;max-width:310px}.tracker-status{min-width:190px}.tracker-ai{min-width:210px}.tracker-ai .bar{margin:8px 0 4px}.tracker-ai-score{font-size:20px;font-weight:700}.tracker-status-item{display:flex;align-items:center;gap:6px;margin:0 0 5px}.tracker-status-item:last-child{margin-bottom:0}.tracker-details{margin-top:8px}.tracker-details ul{font-size:12.5px}.tracker-tools{margin:12px 0}.tracker-search{max-width:260px}.tracker-note{padding:10px 12px;border-radius:7px;background:var(--progbg);color:var(--prog)}
+.stats{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}.stat{padding:8px 14px;border:1px solid var(--line);border-radius:8px}.stat b{display:block;font-size:20px}
+details{margin-top:12px}.snip{margin:6px 0;padding:6px 10px;border-left:3px solid var(--accent);background:var(--bg);font-size:13px}pre.txt{white-space:pre-wrap;max-height:380px;overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px;font-size:13px}summary{cursor:pointer;color:var(--mute)}.hidden{display:none}
+</style>
+</head>
+<body>
+<header>
+  <h1>SAMADHAN <small>grievance resolution assistant (demo)</small></h1>
+  <div class="row"><span id="pill-model" class="pill">checking model…</span><span id="pill-thr" class="pill"></span><span id="pill-ocr" class="pill"></span><span id="pill-source" class="pill">checking data source…</span><span class="pill">model runs locally</span></div>
+</header>
+<div id="banner" class="banner hidden"></div>
+<nav>
+  <button data-tab="tracker" class="on">Grievance tracker</button>
+  <button data-tab="assess">Assess a grievance</button>
+  <button data-tab="batch">Batch remarks</button>
+  <button data-tab="extract">Attachment reader</button>
+  <button data-tab="card">Model card</button>
+</nav>
+<main>
+
+<section id="tab-tracker">
+  <div class="card">
+    <h2>Grievance dashboard</h2>
+    <p class="mute">Existing Supabase assessments load without rerunning the model. Select Assess on an unscored row to score its current complaint and action remarks; the bulk action can process all missing or outdated records. Scores should be verified before closing.</p>
+    <div class="row tracker-tools">
+      <label class="mute" for="tracker-search" style="margin:0">Filter by grievance number</label>
+      <input id="tracker-search" class="tracker-search" type="search" placeholder="e.g. 2026002752">
+      <span style="flex:1"></span>
+      <span id="tracker-progress" class="mute" aria-live="polite"></span>
+      <button class="btn primary" id="tracker-run">Reload saved data</button>
+      <button class="btn" id="tracker-refresh-assessments">Assess all missing / outdated</button>
+      <button class="btn" id="tracker-new">Assess new grievance</button>
+      <span id="tracker-refresh-status" class="mute" aria-live="polite"></span>
+    </div>
+    <div class="tracker-note mute">Status labels: Completed, In Progress, Referred, and Unclear. The category summarizes predicted statuses; the score also reflects complaint relevance. Pending means no department action was recorded.</div>
+    <div class="tracker-wrap">
+      <table class="tracker">
+        <thead><tr><th>Grievance No</th><th>Grievance Site Address</th><th>Grievance Description</th><th>Action Required / Recorded</th><th>AI Overview</th><th>Current Status</th></tr></thead>
+        <tbody id="tracker-rows"><tr><td colspan="6" class="mute">Loading grievances…</td></tr></tbody>
+      </table>
+    </div>
+    <p id="tracker-error" class="mute" style="color:var(--bad)" role="status"></p>
+  </div>
+</section>
+
+<section id="tab-assess" class="hidden">
+  <div class="grid">
+    <div class="card">
+      <h2>Grievance and department remarks</h2>
+      <label for="sample">Load an example</label>
+      <select id="sample"><option value="">Choose…</option></select>
+      <p class="mute" id="hint"></p>
+      <label for="grievance-id">Portal grievance ID (optional, used to prevent duplicate assessments)</label>
+      <input id="grievance-id" maxlength="128" placeholder="For example: 2026-001234">
+      <label for="grievance-place">Place / location</label>
+      <input id="grievance-place" maxlength="500" placeholder="Area, street, or landmark">
+      <label for="complaint">Citizen's complaint</label>
+      <textarea id="complaint" placeholder="Paste the complaint; the model compares it with each department remark"></textarea>
+      <div id="depts"></div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn" id="add">+ Add department</button>
+        <span style="flex:1"></span>
+        <button class="btn" id="clear">Clear</button>
+        <button class="btn primary" id="go">Assess &amp; add to dashboard</button>
+      </div>
+      <p class="mute" id="err" style="color:var(--bad)"></p>
+    </div>
+    <div id="result"><div class="card"><p class="mute">Pick an example on the left, or type remarks, then press Assess.</p></div></div>
+  </div>
+</section>
+
+<section id="tab-batch" class="hidden">
+  <div class="card">
+    <h2>Classify many remarks at once</h2>
+    <p class="mute">One remark per line, or upload a CSV (uses the column whose header contains "remark", otherwise the first column). Add the complaint for relevance-aware results. Nothing is stored.</p>
+    <label for="bcomplaint">Complaint context (optional)</label>
+    <textarea id="bcomplaint" placeholder="Paste the grievance being addressed"></textarea>
+    <textarea id="btext" style="min-height:140px" placeholder="One remark per line"></textarea>
+    <div class="row" style="margin-top:10px">
+      <input type="file" id="bfile" accept=".csv,.txt" style="width:auto">
+      <button class="btn" id="bsample">Load sample remarks</button>
+      <span style="flex:1"></span>
+      <button class="btn primary" id="brun">Classify</button>
+    </div>
+    <p class="mute" id="berr" style="color:var(--bad)"></p>
+  </div>
+  <div id="bout"></div>
+</section>
+
+<section id="tab-extract" class="hidden">
+  <div class="card">
+    <h2>Read an attachment</h2>
+    <p class="mute">Shows what the system can read from a file: PDF, scanned PDF, photo or scan (OCR), DOCX or TXT. Phone, email and ID numbers are masked. Nothing is stored.</p>
+    <div class="row"><input type="file" id="xfile" accept=".pdf,.png,.jpg,.jpeg,.tif,.tiff,.docx,.txt" style="width:auto"><span style="flex:1"></span><button class="btn primary" id="xrun">Read file</button></div>
+    <p class="mute" id="xerr" style="color:var(--bad)"></p>
+  </div>
+  <div id="xout"></div>
+</section>
+
+<section id="tab-card" class="hidden"><div id="cardout"></div></section>
+
+</main>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const key = s => String(s).split(' ')[0];
+const pct = x => Math.round(x * 100) + '%';
+async function api(path, opts = {}, retried = false) {
+  const key = sessionStorage.getItem('samadhan_key');
+  const headers = Object.assign({}, opts.headers || {}, key ? {'X-API-Key': key} : {});
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 120000);
+  let r, j;
+  try {
+    r = await fetch(path, Object.assign({}, opts, {headers, signal: controller.signal}));
+    j = await r.json().catch(() => ({}));
+  } catch (e) {
+    if (e.name === 'AbortError') throw new Error('Request timed out after 120 seconds. Check the service and Supabase connection, then retry.');
+    throw e;
+  } finally {
+    clearTimeout(timeout);
+  }
+  if (r.status === 401 && !retried) {
+    const k = prompt('This service needs an API key (header X-API-Key):');
+    if (k) { sessionStorage.setItem('samadhan_key', k); return api(path, opts, true); }
+  }
+  if (!r.ok) {
+    const e = j.error || {};
+    const detail = (e.details || []).map(d => d.field + ': ' + d.message).join('; ');
+    throw new Error((e.message || 'Request failed (' + r.status + ')') + (detail ? ' ' + detail : '') + (e.request_id ? ' [ref ' + e.request_id + ']' : ''));
+  }
+  return j;
+}
+const post = (p, body) => api(p, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+const put = (p, body) => api(p, {method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+let THR = 0.8, SAMPLES = {cases: [], batch_remarks: []}, GRIEVANCES = [], SUPABASE_SOURCE_REQUESTED = false;
+
+/* ---------------- tabs ---------------- */
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b));
+  ['tracker', 'assess', 'batch', 'extract', 'card'].forEach(t => $('#tab-' + t).classList.toggle('hidden', t !== b.dataset.tab));
+  if (b.dataset.tab === 'card' && !$('#cardout').innerHTML) loadCard();
+});
+
+/* ---------------- health ---------------- */
+async function init() {
+  try {
+    const h = await api('/api/v1/health');
+    THR = h.review_threshold;
+    SUPABASE_SOURCE_REQUESTED = !!h.supabase_source_requested;
+    $('#pill-thr').textContent = 'review below ' + pct(THR);
+    const source = $('#pill-source');
+    source.textContent = h.supabase_enabled ? 'Supabase · saved data on dashboard load' : (SUPABASE_SOURCE_REQUESTED ? 'Supabase · needs setup' : 'Local SQLite');
+    source.className = 'pill ' + (h.supabase_enabled ? 'ok' : (SUPABASE_SOURCE_REQUESTED ? 'bad' : ''));
+    $('#tracker-run').textContent = 'Reload saved data';
+    $('#tracker-refresh-assessments').classList.toggle('hidden', !h.supabase_enabled);
+    if (h.supabase_warning) {
+      const b = $('#banner'); b.classList.remove('hidden');
+      b.innerHTML += (b.innerHTML ? '<br>' : '') + esc(h.supabase_warning);
+    }
+    const p = $('#pill-model');
+    if (h.model_loaded) { p.textContent = h.model.base_model + ' · ' + h.model.ensemble_size + '-model ensemble · v' + h.model.version +
+      (h.model.input_mode === 'pair' ? ' · complaint-aware · relevance ≥ ' + pct(h.model.relevance_threshold) : ''); p.className = 'pill ok';
+      const cap = h.capabilities || {}, o = $('#pill-ocr');
+      o.textContent = 'attachments: ' + h.attachment_mode + (cap.ocr ? ' · OCR ' + cap.ocr_languages.join('+') : ' · OCR missing'); o.className = 'pill ' + (cap.ocr ? 'ok' : 'bad'); }
+    else {
+      p.textContent = 'model not loaded'; p.className = 'pill bad';
+      const b = $('#banner'); b.classList.remove('hidden');
+      b.innerHTML += (b.innerHTML ? '<br>' : '') + '<b>Model not loaded.</b> Copy the exported model folder (config.json, seed0/, seed1/, seed2/) to <code>' + esc(h.model_dir) + '</code> and restart.<br><small>' + esc(h.error) + '</small>';
+    }
+    SAMPLES = await api('/api/v1/samples');
+    const sel = $('#sample');
+    SAMPLES.cases.forEach(c => sel.add(new Option(c.title, c.id)));
+    await loadDashboard(!SUPABASE_SOURCE_REQUESTED);
+    addDept();
+  } catch (e) {
+    $('#pill-model').textContent = 'server unavailable';
+    $('#pill-model').className = 'pill bad';
+    $('#tracker-error').textContent = 'Dashboard could not initialize: ' + e.message;
+    $('#tracker-rows').innerHTML = '<tr><td colspan="6" class="mute">Could not load saved grievances.</td></tr>';
+    $('#tracker-progress').textContent = '';
+    $('#tracker-run').disabled = false;
+  }
+}
+
+/* ---------------- assess tab ---------------- */
+const TRACKER_META = {
+  sewage: {number: 'DEMO-2026002752', address: 'Market Road, Chandigarh'},
+  lights: {number: 'DEMO-2026002394', address: 'Lane behind Community Centre'},
+  encroach: {number: 'DEMO-2026002107', address: 'Sector 9, Chandigarh'},
+  bare: {number: 'DEMO-2026000603', address: 'Sector 46, Chandigarh'},
+  water: {number: 'DEMO-2026000421', address: 'Block 12, Chandigarh'},
+  attach: {number: 'DEMO-2026000188', address: 'Road near the school'}
+};
+function trackerStatusClass(status) {
+  return 's-' + key(status);
+}
+function trackerMeta(grievance) {
+  const demoKey = grievance.external_id && grievance.external_id.startsWith('demo:')
+    ? grievance.external_id.slice(5) : null;
+  const known = TRACKER_META[demoKey] || {};
+  const sourceId = grievance.external_id && grievance.external_id.startsWith('supabase:')
+    ? grievance.external_id.slice(9) : null;
+  return {
+    number: sourceId || grievance.external_id || ('GRV-' + grievance.id.slice(0, 8).toUpperCase()),
+    address: grievance.place || known.address || 'Location not provided'
+  };
+}
+function renderTrackerRows() {
+  const query = ($('#tracker-search').value || '').trim().toLowerCase();
+  const cases = GRIEVANCES.filter(c => {
+    const meta = trackerMeta(c);
+    return !query || meta.number.toLowerCase().includes(query);
+  });
+  if (!cases.length) {
+    $('#tracker-rows').innerHTML = '<tr><td colspan="6" class="mute">No grievance matches that number.</td></tr>';
+    return;
+  }
+  $('#tracker-rows').innerHTML = cases.map(c => {
+    const meta = trackerMeta(c);
+    const result = c.assessment;
+    const action = c.records.map(d => d.remarks.trim()).filter(Boolean).join(' · ') || 'No action recorded yet.';
+    const ai = result && result.department_results
+      ? '<span class="tracker-ai-score">' + (result.resolution_score === null ? '—' : result.resolution_score + '%') + '</span>' +
+        '<div class="mute">estimated resolution</div>' +
+        (result.resolution_score === null ? '' : '<div class="bar" role="img" aria-label="Estimated resolution ' + result.resolution_score + '%"><i style="width:' + result.resolution_score + '%"></i></div>') +
+        '<span class="chip c-' + key(result.resolution_category) + '">' + esc(result.resolution_category) + '</span>' +
+        '<details class="tracker-details"><summary>AI explanation</summary><ul>' +
+          result.evidence.map(e => '<li>' + esc(e) + '</li>').join('') +
+          (result.warnings || []).map(e => '<li>' + esc(e) + '</li>').join('') +
+          '</ul><span class="mute">Confidence ' + pct(result.confidence) + (result.needs_review ? ' · officer review recommended' : '') + '</span></details>'
+      : (c.external_id && c.external_id.startsWith('supabase:')
+        ? '<span class="mute">Not scored yet.</span><br><button class="btn tracker-assess" data-assess-id="' + esc(c.id) + '">Assess</button>'
+        : '<span class="mute">Assessment unavailable.</span>');
+    const statuses = result && result.department_results
+      ? result.department_results.map(d => '<div class="tracker-status-item"><span class="chip ' + trackerStatusClass(d.status) + '">' + esc(d.status) + '</span><span class="mute">' + esc(d.department) + '</span>' +
+        (d.relevance_probability === null || d.relevance_probability === undefined ? '' : '<span class="mute">complaint match ' + pct(d.relevance_probability) + '</span>') + '</div>').join('')
+      : '<span class="mute">Not scored.</span>';
+    return '<tr data-case-id="' + esc(c.id) + '"><td class="tracker-id">' + esc(meta.number) + '</td><td>' + esc(meta.address) + '</td>' +
+      '<td class="tracker-desc">' + esc(c.complaint_text) + '</td><td class="tracker-action">' + esc(action) + '</td>' +
+      '<td class="tracker-ai">' + ai + '</td><td class="tracker-status">' + statuses + '</td></tr>';
+  }).join('');
+}
+async function fetchAllGrievances() {
+  const all = [];
+  let total = Number.MAX_SAFE_INTEGER;
+  while (all.length < total) {
+    const page = await api('/api/v1/grievances?limit=500&offset=' + all.length);
+    all.push(...page.items);
+    total = page.total;
+    if (!page.items.length) break;
+  }
+  return all;
+}
+async function loadDashboard(seedDemoCases = false) {
+  const btn = $('#tracker-run');
+  btn.disabled = true;
+  $('#tracker-error').textContent = '';
+  $('#tracker-progress').textContent = SUPABASE_SOURCE_REQUESTED ? 'Loading grievances and saved assessments…' : 'Loading saved assessments…';
+  try {
+    let records = await fetchAllGrievances();
+    if (seedDemoCases) {
+      const existing = new Set(records.map(g => g.external_id).filter(Boolean));
+      let seeded = false;
+      for (const c of SAMPLES.cases) {
+        const externalId = 'demo:' + c.id;
+        if (existing.has(externalId)) continue;
+        $('#tracker-progress').textContent = 'Saving demo case ' + (c.title || c.id) + '…';
+        await post('/api/v1/grievances', {
+          external_id: externalId,
+          complaint_text: c.complaint_text,
+          records: c.records.map(d => ({department: d.department, role: d.role || null, remarks: d.remarks || ''}))
+        });
+        existing.add(externalId);
+        seeded = true;
+      }
+      if (seeded) records = await fetchAllGrievances();
+    }
+    GRIEVANCES = records;
+    renderTrackerRows();
+  } catch (e) {
+    $('#tracker-error').textContent = e.message;
+    $('#tracker-rows').innerHTML = '<tr><td colspan="6" class="mute">Could not load saved grievances.</td></tr>';
+  } finally {
+    $('#tracker-progress').textContent = '';
+    btn.disabled = false;
+  }
+}
+$('#tracker-run').onclick = () => loadDashboard();
+$('#tracker-rows').onclick = async event => {
+  const btn = event.target.closest('button[data-assess-id]');
+  if (!btn) return;
+  const grievance = GRIEVANCES.find(item => item.id === btn.dataset.assessId);
+  if (!grievance || !grievance.external_id || !grievance.external_id.startsWith('supabase:')) return;
+  btn.disabled = true;
+  btn.textContent = 'Assessing…';
+  $('#tracker-refresh-status').textContent = 'Scoring the current complaint and action remarks…';
+  try {
+    const sourceId = grievance.external_id.slice('supabase:'.length);
+    const updated = await api('/api/v1/grievances/supabase/' + encodeURIComponent(sourceId) + '/assess', {method: 'POST'});
+    const index = GRIEVANCES.findIndex(item => item.id === updated.id);
+    if (index >= 0) GRIEVANCES[index] = updated;
+    renderTrackerRows();
+    const score = updated.assessment && updated.assessment.resolution_score;
+    $('#tracker-refresh-status').textContent = score === null || score === undefined
+      ? 'Assessment saved; no aggregate score was available.'
+      : 'Assessment saved. Estimated resolution: ' + score + '%.';
+  } catch (e) {
+    btn.disabled = false;
+    btn.textContent = 'Retry assess';
+    $('#tracker-refresh-status').textContent = 'Could not assess this grievance: ' + e.message;
+  }
+};
+$('#tracker-refresh-assessments').onclick = async () => {
+  const btn = $('#tracker-refresh-assessments');
+  const status = $('#tracker-refresh-status');
+  btn.disabled = true;
+  status.textContent = 'Scheduling missing / outdated assessments…';
+  try {
+    const result = await post('/api/v1/grievances/refresh-assessments', {});
+    status.textContent = result.message;
+  } catch (e) {
+    status.textContent = 'Could not schedule assessment refresh: ' + e.message;
+  } finally {
+    btn.disabled = false;
+  }
+};
+$('#tracker-search').oninput = renderTrackerRows;
+$('#tracker-new').onclick = () => {
+  $('#clear').click();
+  document.querySelector('nav button[data-tab="assess"]').click();
+};
+
+function addDept(d = {}) {
+  const el = document.createElement('div'); el.className = 'dept';
+  el.innerHTML = '<div class="top"><input class="dn" placeholder="Department" value="' + esc(d.department || '') + '">' +
+    '<select class="dr"><option value="">Role</option><option>Lead</option><option>Supporting</option></select>' +
+    '<button class="x" title="Remove">×</button></div>' +
+    '<label>Remarks</label><textarea class="dm" placeholder="Action-taken remarks from this department">' + esc(d.remarks || '') + '</textarea>' +
+    '<label>Attachments (optional, up to 3: PDF, scan, image, DOCX, TXT)</label><input type="file" class="df" multiple accept=".pdf,.png,.jpg,.jpeg,.tif,.tiff,.docx,.txt">';
+  el._files = [];
+  el.querySelector('.df').onchange = e => { el._files = [...e.target.files].slice(0, 3); };
+  el.querySelector('.dr').value = d.role || '';
+  el.querySelector('.x').onclick = () => { if (document.querySelectorAll('#depts > .dept').length > 1) el.remove(); };
+  $('#depts').appendChild(el);
+}
+$('#add').onclick = () => addDept();
+$('#clear').onclick = () => { $('#hint').textContent = ''; $('#grievance-id').value = ''; $('#grievance-place').value = ''; $('#complaint').value = ''; $('#depts').innerHTML = ''; addDept(); $('#sample').value = ''; $('#err').textContent = ''; };
+$('#sample').onchange = e => {
+  const c = SAMPLES.cases.find(x => x.id === e.target.value); if (!c) return;
+  $('#hint').textContent = c.hint || ''; $('#grievance-place').value = TRACKER_META[c.id]?.address || '';
+  $('#complaint').value = c.complaint_text; $('#depts').innerHTML = ''; c.records.forEach(addDept);
+  const saved = GRIEVANCES.find(g => g.external_id === 'demo:' + c.id);
+  if (saved) render(saved.assessment);
+};
+const toB64 = f => new Promise((res, rej) => {
+  if (f.size > 10 * 1024 * 1024) return rej(new Error(f.name + ' is larger than 10 MB'));
+  const r = new FileReader();
+  r.onload = () => res({filename: f.name, content_base64: String(r.result).split(',')[1]});
+  r.onerror = () => rej(new Error('Could not read ' + f.name));
+  r.readAsDataURL(f);
+});
+async function collect() {
+  const records = [];
+  for (const d of document.querySelectorAll('#depts > .dept')) {
+    records.push({department: d.querySelector('.dn').value.trim() || 'Department', role: d.querySelector('.dr').value || null,
+      remarks: d.querySelector('.dm').value, attachments: await Promise.all((d._files || []).map(toB64))});
+  }
+  return {external_id: $('#grievance-id').value.trim() || null, complaint_text: $('#complaint').value,
+    place: $('#grievance-place').value.trim() || null, records};
+}
+function addAssessmentToDashboard(grievance) {
+  const index = GRIEVANCES.findIndex(g => g.id === grievance.id);
+  if (index >= 0) GRIEVANCES[index] = grievance;
+  else GRIEVANCES.unshift(grievance);
+  $('#tracker-search').value = '';
+  renderTrackerRows();
+  document.querySelector('nav button[data-tab="tracker"]').click();
+  const row = $('#tracker-rows').querySelector('[data-case-id="' + grievance.id + '"]');
+  if (row) row.scrollIntoView({block: 'center'});
+}
+async function assess(addToDashboard = false) {
+  $('#err').textContent = ''; const btn = $('#go'); btn.disabled = true; btn.textContent = 'Assessing (OCR can take a few seconds)…';
+  try {
+    const body = await collect();
+    const existing = body.external_id && GRIEVANCES.find(g => g.external_id === body.external_id);
+    const grievance = existing
+      ? await put('/api/v1/grievances/' + encodeURIComponent(existing.id), body)
+      : await post('/api/v1/grievances', body);
+    render(grievance.assessment);
+    if (grievance.cached) $('#err').textContent = 'This portal grievance ID already has a saved assessment; the saved result was returned without rerunning the model.';
+    if (addToDashboard) addAssessmentToDashboard(grievance);
+  }
+  catch (e) { $('#err').textContent = e.message; }
+  finally { btn.disabled = false; btn.textContent = 'Assess & add to dashboard'; }
+}
+$('#go').onclick = () => assess(true);
+
+function bar(p, thr) { return '<div class="bar"><i style="width:' + Math.round(p * 100) + '%"></i><b style="left:' + Math.round(thr * 100) + '%" title="review threshold"></b></div>'; }
+function attPanel(a) {
+  if (!a) return '';
+  const files = a.files.map(f => '<div class="mute">' + esc(f.filename) + ': ' + (f.error ? '<span style="color:var(--bad)">' + esc(f.error) + '</span>' :
+    esc(f.method || 'none') + ', ' + f.pages + ' page(s)' + (f.scanned_pages ? ' (' + f.scanned_pages + ' scanned)' : '') + ', ' + f.chars + ' chars' + (f.language ? ', ' + esc(f.language.script) : '')) +
+    (f.warnings || []).map(w => '<br>⚠ ' + esc(w)).join('') + '</div>').join('');
+  const verdict = a.issue ? '<div class="mute" style="color:var(--bad)">Could not be used: ' + esc(a.issue) + '</div>' :
+    (a.status ? '<div class="mute">The document reads as <span class="chip s-' + key(a.status) + '">' + esc(a.status) + '</span> ' + pct(a.probability) +
+      (a.relevance_probability === null || a.relevance_probability === undefined ? '' : ' · complaint match ' + pct(a.relevance_probability)) +
+      (a.mixed ? ' (mixed signals)' : '') + (a.used ? ' · used for the status' : ' · not used (the remark was clear)') + '</div>' : '');
+  return '<details open style="margin-top:8px"><summary>Attachment</summary>' + files + verdict + (a.snippet ? '<div class="snip">“' + esc(a.snippet) + '…”</div>' : '') + '</details>';
+}
+function render(r) {
+  const cat = key(r.resolution_category);
+  const dept = r.department_results.map(d => {
+    const flags = [];
+    if (d.remarks_empty) flags.push('<span class="flag warn">no remarks</span>');
+    if (d.low_certainty) flags.push('<span class="flag warn">low certainty</span>');
+    if (d.bare_claim) flags.push('<span class="flag warn">bare claim</span>');
+    if (d.status_source === 'attachment') flags.push('<span class="flag warn">status from attachment</span>');
+    if (d.conflict) flags.push('<span class="flag warn">remark and attachment disagree</span>');
+    if (d.attachment_referenced && !d.attachment) flags.push('<span class="flag warn">mentions an attachment, none supplied</span>');
+    const alt = d.probs ? Object.entries(d.probs).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k, v]) => esc(k) + ' ' + pct(v)).join(' · ') : '';
+    return '<div class="dept"><div class="row"><b>' + esc(d.department) + '</b>' + (d.role ? '<span class="mute">(' + esc(d.role) + ')</span>' : '') +
+      '<span style="flex:1"></span><span class="chip s-' + key(d.status) + '">' + esc(d.status) + '</span></div>' +
+      (d.remarks ? '<p class="mute" style="margin:6px 0">' + esc(d.remarks) + '</p>' : '') +
+      (d.status_source === 'none' ? '' : '<div class="mute">status confidence ' + pct(d.probability) +
+        (d.relevance_probability === null || d.relevance_probability === undefined ? '' : ' · complaint match ' + pct(d.relevance_probability)) +
+        ' · ' + alt + '</div>' + bar(d.probability, r.review_threshold)) +
+      '<div>' + flags.join('') + '</div>' + attPanel(d.attachment) + '</div>';
+  }).join('');
+  const score = r.resolution_score === null ? '<span class="score">n/a</span>' : '<span class="score">' + r.resolution_score + '<small> / 100</small></span>';
+  $('#result').innerHTML =
+    '<div class="card"><div class="hero"><div><span class="chip c-' + cat + '" style="font-size:15px">' + esc(r.resolution_category) + '</span>' +
+    '<div class="mute" style="margin-top:6px">category summarizes predicted statuses</div>' +
+    '<div class="mute">overall confidence ' + pct(r.confidence) + '</div></div>' + score +
+    '<div class="mute">relevance-adjusted score<br>' + r.elapsed_ms + ' ms</div></div>' +
+    (r.needs_review ? '<div class="review">Needs human review before this is relied on.</div>' : '<div class="accept">Confident enough to accept without extra review (still verify before closing).</div>') +
+    '<h2>Departments</h2>' + dept +
+    '<h2 style="margin-top:16px">Why</h2><ul>' + r.evidence.map(e => '<li>' + esc(e) + '</li>').join('') + '</ul>' +
+    (r.warnings.length ? '<h2 style="margin-top:16px">Warnings</h2><ul>' + r.warnings.map(e => '<li>' + esc(e) + '</li>').join('') + '</ul>' : '') +
+    '<details><summary>About this result</summary><ul>' + r.notes.map(e => '<li class="mute">' + esc(e) + '</li>').join('') + '</ul></details></div>';
+}
+
+/* ---------------- batch tab ---------------- */
+function parseCSV(t) {
+  const rows = []; let row = [], cur = '', q = false;
+  for (let i = 0; i < t.length; i++) {
+    const c = t[i];
+    if (q) { if (c === '"') { if (t[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += c; }
+    else if (c === '"') q = true;
+    else if (c === ',') { row.push(cur); cur = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && t[i + 1] === '\n') i++; row.push(cur); rows.push(row); row = []; cur = ''; }
+    else cur += c;
+  }
+  if (cur !== '' || row.length) { row.push(cur); rows.push(row); }
+  return rows;
+}
+$('#bfile').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return; const t = await f.text();
+  if (!f.name.toLowerCase().endsWith('.csv')) { $('#btext').value = t; return; }
+  const rows = parseCSV(t).filter(r => r.length && r.join('').trim());
+  const col = rows[0].findIndex(h => /remark/i.test(h)); const body = col >= 0 ? rows.slice(1) : rows;
+  $('#btext').value = body.map(r => (r[Math.max(col, 0)] || '').replace(/\s+/g, ' ').trim()).filter(Boolean).join('\n');
+};
+$('#bsample').onclick = () => { $('#btext').value = SAMPLES.batch_remarks.join('\n'); };
+let LAST = [];
+$('#brun').onclick = async () => {
+  $('#berr').textContent = '';
+  const texts = $('#btext').value.split('\n').map(s => s.trim()).filter(Boolean);
+  if (!texts.length) { $('#berr').textContent = 'Add at least one remark.'; return; }
+  const btn = $('#brun'); btn.disabled = true; btn.textContent = 'Classifying…';
+  try {
+    const out = []; let ms = 0;
+    for (let i = 0; i < texts.length; i += 100) {
+      const r = await post('/api/v1/classify', {texts: texts.slice(i, i + 100), complaint_text: $('#bcomplaint').value}); ms += r.elapsed_ms;
+      r.results.forEach((x, k) => out.push({text: texts[i + k], ...x}));
+    }
+    LAST = out; renderBatch(out, ms);
+  } catch (e) { $('#berr').textContent = e.message; }
+  finally { btn.disabled = false; btn.textContent = 'Classify'; }
+};
+function renderBatch(out, ms) {
+  const counts = {}; out.forEach(o => counts[o.status] = (counts[o.status] || 0) + 1);
+  const auto = out.filter(o => !o.needs_review).length;
+  $('#bout').innerHTML = '<div class="card" style="margin-top:16px"><div class="stats">' +
+    '<div class="stat"><b>' + out.length + '</b>remarks</div>' +
+    '<div class="stat"><b>' + pct(auto / out.length) + '</b>auto-accepted (≥ ' + pct(THR) + ')</div>' +
+    '<div class="stat"><b>' + (out.length - auto) + '</b>sent to a human</div>' +
+    '<div class="stat"><b>' + Math.round(ms / out.length) + ' ms</b>per remark</div>' +
+    Object.entries(counts).map(([k, v]) => '<div class="stat"><b>' + v + '</b><span class="chip s-' + key(k) + '">' + esc(k) + '</span></div>').join('') +
+    '</div><div class="row end"><button class="btn" id="dl">Download CSV</button></div>' +
+    '<table><tr><th>#</th><th>Remark</th><th>Status</th><th class="num">Confidence</th><th>Review</th></tr>' +
+    out.map((o, i) => '<tr><td>' + (i + 1) + '</td><td>' + esc(o.text.length > 160 ? o.text.slice(0, 160) + '…' : o.text) + '</td>' +
+      '<td><span class="chip s-' + key(o.status) + '">' + esc(o.status) + '</span>' +
+        (o.relevance_probability === null || o.relevance_probability === undefined ? '' : '<div class="mute">complaint match ' + pct(o.relevance_probability) + '</div>') +
+        '</td><td class="num">' + pct(o.probability) + '</td>' +
+      '<td>' + (o.needs_review ? '<span class="flag warn">human</span>' : '<span class="flag">auto</span>') + '</td></tr>').join('') + '</table></div>';
+  $('#dl').onclick = () => {
+    const q = s => '"' + String(s).replace(/"/g, '""') + '"';
+    const csv = ['remark,status,confidence,complaint_relevance,needs_review'].concat(LAST.map(o => [q(o.text), o.status, o.probability.toFixed(3),
+      o.relevance_probability === null || o.relevance_probability === undefined ? '' : o.relevance_probability.toFixed(3), o.needs_review].join(','))).join('\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], {type: 'text/csv'})); a.download = 'classified_remarks.csv'; a.click();
+  };
+}
+
+/* ---------------- attachment reader ---------------- */
+$('#xrun').onclick = async () => {
+  $('#xerr').textContent = ''; const f = $('#xfile').files[0];
+  if (!f) { $('#xerr').textContent = 'Choose a file first.'; return; }
+  const btn = $('#xrun'); btn.disabled = true; btn.textContent = 'Reading…';
+  try {
+    const fd = new FormData(); fd.append('file', f);
+    const r = await api('/api/v1/extract', {method: 'POST', body: fd});
+    $('#xout').innerHTML = '<div class="card" style="margin-top:16px"><div class="stats">' +
+      '<div class="stat"><b>' + esc(r.method) + '</b>method</div><div class="stat"><b>' + r.pages + '</b>pages (' + r.scanned_pages + ' scanned)</div>' +
+      '<div class="stat"><b>' + r.chars + '</b>characters</div><div class="stat"><b>' + esc(r.language.script) + '</b>script' + (r.language.english_ok ? '' : ' (model reads English only)') + '</div></div>' +
+      (r.warnings.length ? '<ul>' + r.warnings.map(w => '<li>' + esc(w) + '</li>').join('') + '</ul>' : '') +
+      (r.truncated ? '<p class="mute">Text was cut at the length limit.</p>' : '') + '<pre class="txt">' + esc(r.text || '(no text)') + '</pre></div>';
+  } catch (e) { $('#xerr').textContent = e.message; }
+  finally { btn.disabled = false; btn.textContent = 'Read file'; }
+};
+
+/* ---------------- model card ---------------- */
+async function loadCard() {
+  const c = await api('/api/v1/model-card'), e = c.evaluation, cm = e.confusion;
+  const heat = v => 'background:rgba(31,95,191,' + (Math.min(v, 56) / 56 * 0.55).toFixed(2) + ')';
+  $('#cardout').innerHTML =
+    '<div class="card"><h2>' + esc(c.title) + '</h2><p>' + esc(c.task) + '</p><p class="mute">' + esc(c.model) + '</p>' +
+    '<p class="mute">Current pair-model evaluation: ' + esc(c.current_model_evaluation) + '</p><p class="mute">Score: ' + esc(c.score_formula) + '</p>' +
+    '<p class="mute">' + esc(c.training_data) + '</p><h3>Historical evaluation — previous standalone model</h3>' +
+    '<div class="stats"><div class="stat"><b>' + e.accuracy.toFixed(2) + '</b>accuracy (n=' + e.n + ')</div><div class="stat"><b>' + e.macro_f1.toFixed(2) + '</b>macro-F1</div>' +
+    '<div class="stat"><b>' + e.tfidf_baseline.accuracy.toFixed(2) + ' / ' + e.tfidf_baseline.macro_f1.toFixed(2) + '</b>simple TF-IDF baseline</div></div>' +
+    '<p class="mute">' + esc(c.evaluation_applies_to) + '. ' + esc(e.set) + '. ' + esc(e.uncertainty) + '</p></div>' +
+    '<div class="grid" style="margin-top:20px"><div class="card"><h2>Per class</h2><table><tr><th>Status</th><th class="num">Precision</th><th class="num">Recall</th><th class="num">F1</th><th class="num">Rows</th></tr>' +
+    e.per_class.map(p => '<tr><td><span class="chip s-' + key(p.label) + '">' + esc(p.label) + '</span></td><td class="num">' + p.precision.toFixed(2) + '</td><td class="num">' + p.recall.toFixed(2) + '</td><td class="num">' + p.f1.toFixed(2) + '</td><td class="num">' + p.support + '</td></tr>').join('') + '</table></div>' +
+    '<div class="card"><h2>Confusion matrix</h2><table class="hm"><tr><th>true ↓ / predicted →</th>' + cm.labels.map(l => '<th>' + esc(l) + '</th>').join('') + '</tr>' +
+    cm.rows.map((r, i) => '<tr><th>' + esc(cm.labels[i]) + '</th>' + r.map(v => '<td style="' + heat(v) + '">' + v + '</td>').join('') + '</tr>').join('') + '</table><p class="mute">' + esc(cm.note) + '</p></div></div>' +
+    '<div class="card" style="margin-top:20px"><h2>Why a review threshold: confidence vs accuracy</h2><p class="mute">Remarks the model is sure about are right far more often. Anything below the threshold goes to a person.</p>' +
+    '<table><tr><th>Accept if confidence ≥</th><th class="num">Share of remarks accepted</th><th class="num">Accuracy on those</th></tr>' +
+    e.confidence_routing.map(r => '<tr><td>' + r.threshold.toFixed(1) + (Math.abs(r.threshold - THR) < 1e-9 ? ' <span class="flag">current</span>' : '') + '</td><td class="num">' + pct(r.coverage) + '</td><td class="num">' + pct(r.accuracy) + '</td></tr>').join('') + '</table></div>' +
+    '<div class="card" style="margin-top:20px"><h2>Limitations</h2><ul>' + c.limitations.map(l => '<li>' + esc(l) + '</li>').join('') + '</ul></div>';
+}
+init();
+</script>
+</body>
+</html>
