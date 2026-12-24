@@ -65,6 +65,11 @@ The bulk assessment refresh now checkpoints each 100 completed model evaluations
 saves a final partial batch when processing finishes. This preserves completed assessment results if a later part of
 the refresh fails. The refresh still processes only missing or outdated assessments.
 
+The source contains multiple records with the same public grievance ID, so new assessment-table primary keys now
+include both the public ID and `record_id`. Existing assessment keys are preserved when updating those records. The
+dashboard now polls refresh status, reloads results after completion, and shows background failures instead of only
+reporting that the job was scheduled.
+
 ## Follow-up loading investigation
 
 - Confirmed the source table's action column is `resolution_remarks`; the Supabase query aliases it as `resolution` so existing assessment code keeps using its established field name. Added mocked coverage for the REST SELECT alias and `/api/v1/grievances` mapping.

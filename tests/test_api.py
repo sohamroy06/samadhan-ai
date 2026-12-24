@@ -101,6 +101,43 @@ def test_supabase_assessment_refresh_is_separate_background_action(stubbed, monk
     assert len(calls) == 1
 
 
+def test_supabase_assessment_refresh_status_reports_failure(stubbed, monkeypatch):
+    from app import main, supabase
+
+    def fail_refresh(*_):
+        raise supabase.SupabaseError("Supabase assessment write failed safely.")
+
+    monkeypatch.setattr(main, "sync_grievances", fail_refresh)
+    main._refresh_supabase_assessments(stubbed.app, StubClassifier(), settings.DATABASE_PATH)
+
+    response = stubbed.get("/api/v1/grievances/refresh-assessments/status")
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "status": "failed",
+        "error": "Supabase assessment write failed safely.",
+    }
+
+
+def test_supabase_assessment_refresh_status_reports_completion(stubbed, monkeypatch):
+    from app import main
+
+    monkeypatch.setattr(settings, "SUPABASE_ENABLED", True)
+    monkeypatch.setattr(main, "sync_grievances",
+                        lambda *_: {"source_count": 101, "assessed": 100, "reused": 1})
+
+    scheduled = stubbed.post("/api/v1/grievances/refresh-assessments")
+    status = stubbed.get("/api/v1/grievances/refresh-assessments/status")
+
+    assert scheduled.status_code == 202
+    assert status.json() == {
+        "status": "completed",
+        "source_count": 101,
+        "assessed": 100,
+        "reused": 1,
+    }
+
+
 def test_grievance_endpoint_maps_aliased_supabase_resolution(stubbed, monkeypatch):
     from app import main, supabase
 

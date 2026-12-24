@@ -116,10 +116,13 @@ Each row becomes one `Lead` department record. The Supabase SELECT aliases `reso
 Saved assessments are joined by `grievances.record_id = grievance_assessments.grievance_record_id`; the `grievance_id`
 text key is not used for matching. Existing assessment JSON is returned as saved, even when its source hash is stale.
 Missing or outdated assessments can be generated separately with `POST /api/v1/grievances/refresh-assessments`; this
-returns immediately and processes only missing or changed source hashes in the background. Results are written to the
-existing assessment table and cached in local SQLite after every 100 completed model evaluations, with a final partial
-batch saved when processing finishes. If a later batch fails, previously checkpointed assessments remain saved. The
-source table is never modified, and this service does not create or alter either Supabase table.
+returns immediately and processes only missing or changed source hashes in the background. Poll
+`GET /api/v1/grievances/refresh-assessments/status` to see whether it is running, completed, or failed. Results are
+written to the existing assessment table and cached in local SQLite after every 100 completed model evaluations,
+with a final partial batch saved when processing finishes. New assessment `grievance_id` values are unique per source
+record (`id:record_id`); existing keys are retained for updates. If a later batch fails, previously checkpointed
+assessments remain saved. The source table is never modified, and this service does not create or alter either
+Supabase table.
 
 For one unscored dashboard row, `POST /api/v1/grievances/supabase/{id}/assess` reads the current complaint and
 `resolution_remarks`, runs the existing model pipeline, saves the assessment linked by `record_id`, and returns the

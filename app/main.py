@@ -45,6 +45,7 @@ STATIC = Path(__file__).resolve().parent / "static"
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     app.state.clf, app.state.load_error = None, None
+    app.state.supabase_refresh_status = {"status": "idle"}
     repository.initialize(settings.DATABASE_PATH)
     try:
         app.state.clf = StatusClassifier(settings.MODEL_DIR, n_models=settings.N_MODELS, threads=settings.THREADS)
@@ -179,13 +180,20 @@ def list_grievances(limit: int = Query(default=100, ge=1, le=500),
     return repository.list_grievances(settings.DATABASE_PATH, limit, offset)
 
 
-def _refresh_supabase_assessments(clf: StatusClassifier, db_path: Path) -> None:
+def _refresh_supabase_assessments(application: FastAPI, clf: StatusClassifier, db_path: Path) -> None:
+    application.state.supabase_refresh_status = {"status": "running"}
     try:
         result = sync_grievances(lambda: clf, db_path)
+        application.state.supabase_refresh_status = {"status": "completed", **result}
         log.info("Supabase assessment refresh completed: %s", result)
     except SupabaseError as exc:
+        application.state.supabase_refresh_status = {"status": "failed", "error": str(exc)}
         log.warning("Supabase assessment refresh failed: %s", exc)
     except Exception:
+        application.state.supabase_refresh_status = {
+            "status": "failed",
+            "error": "Assessment refresh failed unexpectedly. Check the service log.",
+        }
         log.exception("Supabase assessment refresh failed unexpectedly")
 
 
@@ -195,9 +203,18 @@ def refresh_supabase_assessments(request: Request, background_tasks: BackgroundT
     if not settings.SUPABASE_ENABLED:
         raise SupabaseError(settings.SUPABASE_WARNING or "Supabase server credentials are not configured.",
                             status_code=503, configuration=True)
+    if request.app.state.supabase_refresh_status["status"] in ("scheduled", "running"):
+        raise HTTPException(status_code=409, detail="A Supabase assessment refresh is already running.")
     clf = _clf(request)
-    background_tasks.add_task(_refresh_supabase_assessments, clf, settings.DATABASE_PATH)
+    request.app.state.supabase_refresh_status = {"status": "scheduled"}
+    background_tasks.add_task(_refresh_supabase_assessments, request.app, clf, settings.DATABASE_PATH)
     return {"status": "scheduled", "message": "Missing or outdated assessments will be processed in the background."}
+
+
+@v1.get("/grievances/refresh-assessments/status")
+def supabase_assessment_refresh_status(request: Request):
+    """Return the latest background assessment refresh state."""
+    return request.app.state.supabase_refresh_status
 
 
 @v1.post("/grievances/supabase/{supabase_id}/assess", response_model=StoredGrievanceOut, responses=ERR)

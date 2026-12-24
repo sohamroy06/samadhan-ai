@@ -29,6 +29,10 @@ def _source_hash(complaint: str, resolution: str) -> str:
     return hashlib.sha256(content.encode("utf-8")).hexdigest()
 
 
+def _assessment_key(grievance_id: str, record_id: int) -> str:
+    return f"{grievance_id}:{record_id}"
+
+
 def sync_grievances(get_classifier: Callable[[], StatusClassifier], db_path: Path) -> dict:
     if not settings.SUPABASE_ENABLED:
         raise supabase.SupabaseError(settings.SUPABASE_WARNING or "Supabase server credentials are not configured.",
@@ -88,14 +92,19 @@ def sync_grievances(get_classifier: Callable[[], StatusClassifier], db_path: Pat
                 reused += 1
             else:
                 assessment = run_assessment(get_classifier(), body)
+                assessment_key = (
+                    str(previous["grievance_id"])
+                    if previous and previous.get("grievance_id") is not None
+                    else _assessment_key(grievance_id, record_id)
+                )
                 cached[str(record_id)] = {
-                    "grievance_id": grievance_id,
+                    "grievance_id": assessment_key,
                     "grievance_record_id": record_id,
                     "source_hash": source_hash,
                     "assessment": assessment,
                 }
                 updates.append({
-                    "grievance_id": grievance_id,
+                    "grievance_id": assessment_key,
                     "grievance_record_id": record_id,
                     "source_hash": source_hash,
                     "assessment": assessment,
@@ -160,7 +169,11 @@ def assess_supabase_grievance(grievance_id: int, get_classifier: Callable[[], St
             )
             assessment = run_assessment(get_classifier(), body)
             supabase.save_assessments([{
-                "grievance_id": str(normalized["id"]),
+                "grievance_id": (
+                    str(previous["grievance_id"])
+                    if previous and previous.get("grievance_id") is not None
+                    else _assessment_key(str(normalized["id"]), record_id)
+                ),
                 "grievance_record_id": record_id,
                 "source_hash": source_hash,
                 "assessment": assessment,

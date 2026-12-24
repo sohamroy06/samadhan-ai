@@ -360,9 +360,26 @@ $('#tracker-refresh-assessments').onclick = async () => {
   status.textContent = 'Scheduling missing / outdated assessments…';
   try {
     const result = await post('/api/v1/grievances/refresh-assessments', {});
-    status.textContent = result.message;
+    status.textContent = result.message + ' Saved results are checkpointed every 100 assessments.';
+    let refresh;
+    do {
+      await new Promise(resolve => setTimeout(resolve, 2000));
+      refresh = await api('/api/v1/grievances/refresh-assessments/status');
+      if (refresh.status === 'running') {
+        status.textContent = 'Assessments are running; completed batches are being saved.';
+      }
+    } while (refresh.status === 'scheduled' || refresh.status === 'running');
+    if (refresh.status === 'completed') {
+      status.textContent = 'Refresh complete: assessed ' + refresh.assessed + ', reused ' + refresh.reused +
+        ' of ' + refresh.source_count + '. Reloading saved results…';
+      await loadDashboard();
+      status.textContent = 'Refresh complete: assessed ' + refresh.assessed + ', reused ' + refresh.reused +
+        ' of ' + refresh.source_count + '.';
+    } else if (refresh.status === 'failed') {
+      status.textContent = 'Refresh failed: ' + refresh.error;
+    }
   } catch (e) {
-    status.textContent = 'Could not schedule assessment refresh: ' + e.message;
+    status.textContent = 'Could not complete assessment refresh: ' + e.message;
   } finally {
     btn.disabled = false;
   }

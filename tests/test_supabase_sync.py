@@ -208,6 +208,40 @@ def test_supabase_sync_persists_every_100_completed_assessments(tmp_path: Path, 
     assert repository.list_grievances(database, 300, 0)["total"] == 205
 
 
+def test_supabase_sync_uses_unique_assessment_keys_for_duplicate_public_ids(tmp_path: Path, monkeypatch):
+    database = tmp_path / "grievances.sqlite3"
+    repository.initialize(database)
+    monkeypatch.setattr(settings, "SUPABASE_ENABLED", True)
+    rows = [
+        {"record_id": 901, "id": 77, "grievance": "Complaint A", "place": None, "resolution": "Action A"},
+        {"record_id": 902, "id": 77, "grievance": "Complaint B", "place": None, "resolution": "Action B"},
+    ]
+    remote_assessments = [{
+        "grievance_id": "77",
+        "grievance_record_id": 901,
+        "source_hash": "outdated",
+        "assessment": {"resolution_score": 50},
+    }]
+    assessment_writes = []
+    monkeypatch.setattr(supabase, "fetch_grievances", lambda: rows)
+    monkeypatch.setattr(supabase, "fetch_assessments", lambda: remote_assessments)
+
+    def save_batch(updates):
+        assessment_writes.extend(updates)
+
+    monkeypatch.setattr(supabase, "save_assessments", save_batch)
+    monkeypatch.setattr(
+        supabase_sync, "run_assessment",
+        lambda _classifier, body: {"resolution_score": len(body.complaint_text)},
+    )
+
+    result = supabase_sync.sync_grievances(lambda: StubClassifier(), database)
+
+    assert result == {"source_count": 2, "assessed": 2, "reused": 0}
+    assert {row["grievance_id"] for row in assessment_writes} == {"77", "77:902"}
+    assert {row["grievance_record_id"] for row in assessment_writes} == {901, 902}
+
+
 def test_dashboard_hydration_uses_record_fk_and_does_not_infer(tmp_path: Path, monkeypatch):
     database = tmp_path / "grievances.sqlite3"
     repository.initialize(database)
